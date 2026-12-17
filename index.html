@@ -21,7 +21,6 @@ h1{font-size:1.1rem;text-align:center;margin:.5rem 0}
 .item .label{font-size:.7rem;color:#888;text-transform:uppercase}
 .item .val{font-size:1.1rem;font-weight:600;margin-top:.2rem}
 .item .sub{font-size:.75rem;color:#aaa}
-.item .om{font-size:.8rem;color:#6cf;margin-top:.2rem}
 section{margin-bottom:1rem}
 section h2{font-size:.9rem;color:#888;margin:.5rem 0}
 table{width:100%;border-collapse:collapse;font-size:.8rem}
@@ -46,43 +45,41 @@ th{color:#888;font-weight:500}
 <div style="overflow-x:auto"><table id="hourly"></table></div></section>
 
 <p style="text-align:center;font-size:.7rem;color:#555;margin-top:2rem">
-  Data from <a href="https://wttr.in" style="color:#888">wttr.in</a> +
-  <a href="https://open-meteo.com" style="color:#888">Open-Meteo</a>
+  Data from <a href="https://wttr.in" style="color:#888">wttr.in</a>
 </p>
 
 <script>
 function load(){
   const q=document.getElementById('locInput').value.trim();
   localStorage.setItem('loc',q);
-  fetch('https://wttr.in/'+encodeURIComponent(q)+'?format=j1')
-  .then(r=>r.json()).then(d=>{
+  const url='https://wttr.in/'+encodeURIComponent(q)+'?format=j1';
+  fetch(url).then(r=>r.json()).then(d=>{
     const c=d.current_condition[0];
     const w=d.weather[0];
     const a=d.nearest_area[0];
-    const lat=parseFloat(c.latitude);
-    const lon=parseFloat(c.longitude);
-
     document.getElementById('loc').textContent=
       a.areaName[0].value+', '+a.country[0].value;
     document.getElementById('desc').textContent=c.weatherDesc[0].value;
     document.getElementById('icon').src=c.weatherIconUrl[0].value;
 
-    // Build wttr.in current grid
     const items=[
       ['Temp',c.temp_C+'°C / '+c.temp_F+'°F',''],
       ['Feels Like',c.FeelsLikeC+'°C / '+c.FeelsLikeF+'°F',''],
       ['Humidity',c.humidity+'%',''],
-      ['Wind',c.windspeedKmph+' km/h / '+c.windspeedMiles+' mph',c.winddir16Point],
-      ['Pressure',c.pressure+' hPa',''],
+      ['Wind',c.windspeedKmph+' km/h / '+c.windspeedMiles+' mph',c.winddir16Point+' ('+c.winddirDegree+'°)'],
+      ['Pressure',c.pressure+' hPa',c.pressureInches+' inHg'],
       ['Visibility',c.visibility+' km / '+c.visibilityMiles+' mi',''],
       ['UV Index',c.uvIndex,''],
       ['Cloud Cover',c.cloudcover+'%',''],
-      ['Precip',c.precipMM+' mm / '+c.precipInches+' in',''],
-      ['Dew Point',c.DewPointC+'°C / '+c.DewPointF+'°F','']
+      ['Precipitation',c.precipMM+' mm / '+c.precipInches+' in',''],
+      ['Dew Point',c.DewPointC+'°C / '+c.DewPointF+'°F',''],
+      ['Observed',c.localObsDateTime,'']
     ];
-    renderGrid(items);
+    document.getElementById('grid').innerHTML=items.map(i=>
+      `<div class="item"><div class="label">${i[0]}</div>
+       <div class="val">${i[1]}</div>
+       ${i[2]?`<div class="sub">${i[2]}</div>`:''}</div>`).join('');
 
-    // Today section
     const astro=w.astronomy[0];
     const dayItems=[
       ['Min Temp',w.mintempC+'°C / '+w.mintempF+'°F',''],
@@ -92,102 +89,29 @@ function load(){
       ['Sunset',astro.sunset,''],
       ['Moon',astro.moon_phase,astro.moon_illumination+'% lit']
     ];
-    renderDay(dayItems);
+    document.getElementById('daygrid').innerHTML=dayItems.map(i=>
+      `<div class="item"><div class="label">${i[0]}</div>
+       <div class="val">${i[1]}</div>
+       ${i[2]?`<div class="sub">${i[2]}</div>`:''}</div>`).join('');
 
-    // Hourly table (wttr only first)
-    renderHourly(w.hourly,null);
-
-    // Fetch Open-Meteo
-    const omUrl='https://api.open-meteo.com/v1/forecast?latitude='+lat+
-      '&longitude='+lon+
-      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation,cloud_cover,uv_index'+
-      '&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset'+
-      '&hourly=temperature_2m,precipitation_probability,wind_speed_10m'+
-      '&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto';
-
-    fetch(omUrl).then(r=>r.json()).then(om=>{
-      const oc=om.current;
-      const od=om.daily;
-      const oh=om.hourly;
-
-      // Update current grid with OM values
-      const omItems=[
-        ['Temp',c.temp_C+'°C / '+c.temp_F+'°F','',
-         oc.temperature_2m.toFixed(1)+'°F'],
-        ['Feels Like',c.FeelsLikeC+'°C / '+c.FeelsLikeF+'°F','',
-         oc.apparent_temperature.toFixed(1)+'°F'],
-        ['Humidity',c.humidity+'%','',oc.relative_humidity_2m+'%'],
-        ['Wind',c.windspeedKmph+' km/h / '+c.windspeedMiles+' mph',c.winddir16Point,
-         oc.wind_speed_10m.toFixed(1)+' mph'],
-        ['Pressure',c.pressure+' hPa','',''],
-        ['Visibility',c.visibility+' km / '+c.visibilityMiles+' mi','',''],
-        ['UV Index',c.uvIndex,'',oc.uv_index?.toFixed(1)||'—'],
-        ['Cloud Cover',c.cloudcover+'%','',oc.cloud_cover+'%'],
-        ['Precip',c.precipMM+' mm / '+c.precipInches+' in','',
-         oc.precipitation.toFixed(2)+' mm'],
-        ['Dew Point',c.DewPointC+'°C / '+c.DewPointF+'°F','','']
-      ];
-      renderGrid(omItems);
-
-      // Update today grid
-      const omDay=[
-        ['Min Temp',w.mintempC+'°C / '+w.mintempF+'°F','',
-         od.temperature_2m_min[0].toFixed(1)+'°F'],
-        ['Max Temp',w.maxtempC+'°C / '+w.maxtempF+'°F','',
-         od.temperature_2m_max[0].toFixed(1)+'°F'],
-        ['Avg Temp',w.avgtempC+'°C / '+w.avgtempF+'°F','',''],
-        ['Sunrise',astro.sunrise,'',od.sunrise[0].split('T')[1]],
-        ['Sunset',astro.sunset,'',od.sunset[0].split('T')[1]],
-        ['Moon',astro.moon_phase,astro.moon_illumination+'% lit','']
-      ];
-      renderDay(omDay);
-
-      // Update hourly with OM temps
-      renderHourly(w.hourly,oh);
-
-    }).catch(()=>{ /* OM failed, wttr data still shown */ });
-
+    const t=document.getElementById('hourly');
+    let html=`<tr><th>Time</th><th>Temp</th><th>Rain</th><th>Snow</th><th>Fog</th><th>Wind</th><th>Gust</th><th>Hum</th><th>Desc</th></tr>`;
+    w.hourly.forEach(h=>{
+      const hr=String(parseInt(h.time)/100).padStart(2,'0')+':00';
+      html+=`<tr>
+        <td>${hr}</td>
+        <td>${h.tempC}°/${h.tempF}°</td>
+        <td>${h.chanceofrain}%</td>
+        <td>${h.chanceofsnow}%</td>
+        <td>${h.chanceoffog}%</td>
+        <td>${h.windspeedMiles}mph ${h.winddir16Point}</td>
+        <td>${h.WindGustMiles}mph</td>
+        <td>${h.humidity}%</td>
+        <td>${h.weatherDesc[0].value}</td>
+      </tr>`;
+    });
+    t.innerHTML=html;
   }).catch(e=>document.getElementById('desc').textContent='Error: '+e);
-}
-
-function renderGrid(items){
-  document.getElementById('grid').innerHTML=items.map(i=>
-    `<div class="item"><div class="label">${i[0]}</div>
-     <div class="val">${i[1]}</div>
-     ${i[2]?`<div class="sub">${i[2]}</div>`:''}
-     ${i[3]?`<div class="om">OM: ${i[3]}</div>`:''}</div>`).join('');
-}
-
-function renderDay(items){
-  document.getElementById('daygrid').innerHTML=items.map(i=>
-    `<div class="item"><div class="label">${i[0]}</div>
-     <div class="val">${i[1]}</div>
-     ${i[2]?`<div class="sub">${i[2]}</div>`:''}
-     ${i[3]?`<div class="om">OM: ${i[3]}</div>`:''}</div>`).join('');
-}
-
-function renderHourly(hourly,omHourly){
-  const t=document.getElementById('hourly');
-  let html=`<tr><th>Time</th><th>Temp</th><th>OM°F</th><th>Rain</th><th>Snow</th><th>Fog</th><th>Wind</th><th>Gust</th><th>Hum</th><th>Desc</th></tr>`;
-  hourly.forEach(h=>{
-    const hr=String(parseInt(h.time)/100).padStart(2,'0')+':00';
-    const omIdx=parseInt(h.time)/100;
-    const omT=omHourly?omHourly.temperature_2m[omIdx]?.toFixed(1)+'°F':'—';
-    const omRain=omHourly?omHourly.precipitation_probability[omIdx]+'%':'—';
-    html+=`<tr>
-      <td>${hr}</td>
-      <td>${h.tempC}°/${h.tempF}°</td>
-      <td style="color:#6cf">${omT}</td>
-      <td>${h.chanceofrain}%</td>
-      <td>${h.chanceofsnow}%</td>
-      <td>${h.chanceoffog}%</td>
-      <td>${h.windspeedMiles}mph ${h.winddir16Point}</td>
-      <td>${h.WindGustMiles}mph</td>
-      <td>${h.humidity}%</td>
-      <td>${h.weatherDesc[0].value}</td>
-    </tr>`;
-  });
-  t.innerHTML=html;
 }
 
 const saved=localStorage.getItem('loc');
