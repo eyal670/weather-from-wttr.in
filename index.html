@@ -10,6 +10,12 @@
 body{font-family:system-ui,sans-serif;margin:0;padding:1rem;
      background:#0f0f1a;color:#eee}
 h1{font-size:1.1rem;text-align:center;margin:.5rem 0}
+.loc-row{display:flex;gap:.5rem;justify-content:center;margin-bottom:1rem}
+.loc-row input{flex:1;max-width:200px;padding:.5rem .7rem;
+  border:1px solid #333;border-radius:8px;background:#1a1a2e;
+  color:#eee;font-size:.9rem}
+.loc-row button{padding:.5rem .8rem;border:none;border-radius:8px;
+  background:#2a6dd6;color:#fff;font-size:.9rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.5rem;margin-bottom:1rem}
 .item{background:#1a1a2e;border-radius:10px;padding:.6rem .8rem}
 .item .label{font-size:.7rem;color:#888;text-transform:uppercase}
@@ -24,92 +30,93 @@ th{color:#888;font-weight:500}
 </style>
 </head>
 <body>
+<div class="loc-row">
+  <input id="locInput" placeholder="City (blank = auto)"
+    onkeydown="if(event.key==='Enter')load()">
+  <button onclick="load()">Go</button>
+</div>
 <h1 id="loc"></h1>
 <img id="icon" class="icon" alt="">
 <div id="desc" style="text-align:center;margin-bottom:1rem"></div>
 
-<section>
-<h2>Current</h2>
-<div class="grid" id="grid"></div>
-</section>
-
-<section>
-<h2 id="daytitle">Today</h2>
-<div class="grid" id="daygrid"></div>
-</section>
-
-<section>
-<h2>Hourly (every 3h)</h2>
-<div style="overflow-x:auto">
-<table id="hourly"></table>
-</div>
-</section>
+<section><h2>Current</h2><div class="grid" id="grid"></div></section>
+<section><h2>Today</h2><div class="grid" id="daygrid"></div></section>
+<section><h2>Hourly (every 3h)</h2>
+<div style="overflow-x:auto"><table id="hourly"></table></div></section>
 
 <p style="text-align:center;font-size:.7rem;color:#555;margin-top:2rem">
   Data from <a href="https://wttr.in" style="color:#888">wttr.in</a>
 </p>
 
 <script>
-fetch('https://wttr.in/?format=j1').then(r=>r.json()).then(d=>{
-  const c=d.current_condition[0];
-  const w=d.weather[0];
-  const a=d.nearest_area[0];
+function load(){
+  const q=document.getElementById('locInput').value.trim();
+  localStorage.setItem('loc',q);
+  const url='https://wttr.in/'+encodeURIComponent(q)+'?format=j1';
+  fetch(url).then(r=>r.json()).then(d=>{
+    const c=d.current_condition[0];
+    const w=d.weather[0];
+    const a=d.nearest_area[0];
+    document.getElementById('loc').textContent=
+      a.areaName[0].value+', '+a.country[0].value;
+    document.getElementById('desc').textContent=c.weatherDesc[0].value;
+    document.getElementById('icon').src=c.weatherIconUrl[0].value;
 
-  document.getElementById('loc').textContent=
-    a.areaName[0].value+', '+a.country[0].value;
-  document.getElementById('desc').textContent=c.weatherDesc[0].value;
-  document.getElementById('icon').src=c.weatherIconUrl[0].value;
+    const items=[
+      ['Temp',c.temp_C+'°C / '+c.temp_F+'°F',''],
+      ['Feels Like',c.FeelsLikeC+'°C / '+c.FeelsLikeF+'°F',''],
+      ['Humidity',c.humidity+'%',''],
+      ['Wind',c.windspeedKmph+' km/h / '+c.windspeedMiles+' mph',c.winddir16Point+' ('+c.winddirDegree+'°)'],
+      ['Pressure',c.pressure+' hPa',c.pressureInches+' inHg'],
+      ['Visibility',c.visibility+' km / '+c.visibilityMiles+' mi',''],
+      ['UV Index',c.uvIndex,''],
+      ['Cloud Cover',c.cloudcover+'%',''],
+      ['Precipitation',c.precipMM+' mm / '+c.precipInches+' in',''],
+      ['Dew Point',c.DewPointC+'°C / '+c.DewPointF+'°F',''],
+      ['Observed',c.localObsDateTime,'']
+    ];
+    document.getElementById('grid').innerHTML=items.map(i=>
+      `<div class="item"><div class="label">${i[0]}</div>
+       <div class="val">${i[1]}</div>
+       ${i[2]?`<div class="sub">${i[2]}</div>`:''}</div>`).join('');
 
-  const items=[
-    ['Temp',c.temp_C+'°C / '+c.temp_F+'°F',''],
-    ['Feels Like',c.FeelsLikeC+'°C / '+c.FeelsLikeF+'°F',''],
-    ['Humidity',c.humidity+'%',''],
-    ['Wind',c.windspeedKmph+' km/h / '+c.windspeedMiles+' mph',c.winddir16Point+' ('+c.winddirDegree+'°)'],
-    ['Pressure',c.pressure+' hPa',c.pressureInches+' inHg'],
-    ['Visibility',c.visibility+' km / '+c.visibilityMiles+' mi',''],
-    ['UV Index',c.uvIndex,''],
-    ['Cloud Cover',c.cloudcover+'%',''],
-    ['Precipitation',c.precipMM+' mm / '+c.precipInches+' in',''],
-    ['Dew Point',c.DewPointC+'°C / '+c.DewPointF+'°F',''],
-    ['Observed',c.localObsDateTime,'']
-  ];
-  document.getElementById('grid').innerHTML=items.map(i=>
-    `<div class="item"><div class="label">${i[0]}</div>
-     <div class="val">${i[1]}</div>
-     ${i[2]?`<div class="sub">${i[2]}</div>`:''}</div>`).join('');
+    const astro=w.astronomy[0];
+    const dayItems=[
+      ['Min Temp',w.mintempC+'°C / '+w.mintempF+'°F',''],
+      ['Max Temp',w.maxtempC+'°C / '+w.maxtempF+'°F',''],
+      ['Avg Temp',w.avgtempC+'°C / '+w.avgtempF+'°F',''],
+      ['Sunrise',astro.sunrise,''],
+      ['Sunset',astro.sunset,''],
+      ['Moon',astro.moon_phase,astro.moon_illumination+'% lit']
+    ];
+    document.getElementById('daygrid').innerHTML=dayItems.map(i=>
+      `<div class="item"><div class="label">${i[0]}</div>
+       <div class="val">${i[1]}</div>
+       ${i[2]?`<div class="sub">${i[2]}</div>`:''}</div>`).join('');
 
-  const astro=w.astronomy[0];
-  const dayItems=[
-    ['Min Temp',w.mintempC+'°C / '+w.mintempF+'°F',''],
-    ['Max Temp',w.maxtempC+'°C / '+w.maxtempF+'°F',''],
-    ['Avg Temp',w.avgtempC+'°C / '+w.avgtempF+'°F',''],
-    ['Sunrise',astro.sunrise,''],
-    ['Sunset',astro.sunset,''],
-    ['Moon',astro.moon_phase,astro.moon_illumination+'% lit']
-  ];
-  document.getElementById('daygrid').innerHTML=dayItems.map(i=>
-    `<div class="item"><div class="label">${i[0]}</div>
-     <div class="val">${i[1]}</div>
-     ${i[2]?`<div class="sub">${i[2]}</div>`:''}</div>`).join('');
+    const t=document.getElementById('hourly');
+    let html=`<tr><th>Time</th><th>Temp</th><th>Rain</th><th>Snow</th><th>Fog</th><th>Wind</th><th>Gust</th><th>Hum</th><th>Desc</th></tr>`;
+    w.hourly.forEach(h=>{
+      const hr=String(parseInt(h.time)/100).padStart(2,'0')+':00';
+      html+=`<tr>
+        <td>${hr}</td>
+        <td>${h.tempC}°/${h.tempF}°</td>
+        <td>${h.chanceofrain}%</td>
+        <td>${h.chanceofsnow}%</td>
+        <td>${h.chanceoffog}%</td>
+        <td>${h.windspeedMiles}mph ${h.winddir16Point}</td>
+        <td>${h.WindGustMiles}mph</td>
+        <td>${h.humidity}%</td>
+        <td>${h.weatherDesc[0].value}</td>
+      </tr>`;
+    });
+    t.innerHTML=html;
+  }).catch(e=>document.getElementById('desc').textContent='Error: '+e);
+}
 
-  const t=document.getElementById('hourly');
-  let html=`<tr><th>Time</th><th>Temp</th><th>Rain</th><th>Snow</th><th>Fog</th><th>Wind</th><th>Gust</th><th>Hum</th><th>Desc</th></tr>`;
-  w.hourly.forEach(h=>{
-    const hr=String(parseInt(h.time)/100).padStart(2,'0')+':00';
-    html+=`<tr>
-      <td>${hr}</td>
-      <td>${h.tempC}°/${h.tempF}°</td>
-      <td>${h.chanceofrain}%</td>
-      <td>${h.chanceofsnow}%</td>
-      <td>${h.chanceoffog}%</td>
-      <td>${h.windspeedMiles}mph ${h.winddir16Point}</td>
-      <td>${h.WindGustMiles}mph</td>
-      <td>${h.humidity}%</td>
-      <td>${h.weatherDesc[0].value}</td>
-    </tr>`;
-  });
-  t.innerHTML=html;
-}).catch(e=>document.getElementById('desc').textContent='Error: '+e);
+const saved=localStorage.getItem('loc');
+if(saved) document.getElementById('locInput').value=saved;
+load();
 </script>
 </body>
-</html>   
+</html>
