@@ -41,6 +41,7 @@ th{color:#888;font-weight:500}
 
 <section><h2>Current</h2><div class="grid" id="grid"></div></section>
 <section><h2>Today</h2><div class="grid" id="daygrid"></div></section>
+<section><h2>Forecast</h2><div class="grid" id="forecast"></div></section>
 <section><h2>Hourly (every 3h)</h2>
 <div style="overflow-x:auto"><table id="hourly"></table></div></section>
 
@@ -93,6 +94,17 @@ function load(){
       `<div class="item"><div class="label">${i[0]}</div>
        <div class="val">${i[1]}</div>
        ${i[2]?`<div class="sub">${i[2]}</div>`:''}</div>`).join('');
+
+    const fc=document.getElementById('forecast');
+    fc.innerHTML=d.weather.map(day=>{
+      const da=day.astronomy[0];
+      const desc=day.hourly[4].weatherDesc[0].value;
+      return `<div class="item"><div class="label">${day.date}</div>
+       <div class="val">${day.maxtempC}°C / ${day.maxtempF}°F</div>
+       <div class="sub">Min ${day.mintempC}°C / ${day.mintempF}°F</div>
+       <div class="sub">${da.sunrise} → ${da.sunset}</div>
+       <div class="sub">${desc}</div></div>`;
+    }).join('');
 
     const t=document.getElementById('hourly');
     let html=`<tr><th>Time</th><th>Temp</th><th>Rain</th><th>Snow</th><th>Fog</th><th>Wind</th><th>Gust</th><th>Hum</th><th>Desc</th></tr>`;
