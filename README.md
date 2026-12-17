@@ -1,1 +1,0 @@
-# weather-from-wttr.in
