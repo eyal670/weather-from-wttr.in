@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weather</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌦</text></svg>">
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;margin:0;padding:1rem;
+     background:#0f0f1a;color:#eee}
+h1{font-size:1.1rem;text-align:center;margin:.5rem 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.5rem;margin-bottom:1rem}
+.item{background:#1a1a2e;border-radius:10px;padding:.6rem .8rem}
+.item .label{font-size:.7rem;color:#888;text-transform:uppercase}
+.item .val{font-size:1.1rem;font-weight:600;margin-top:.2rem}
+.item .sub{font-size:.75rem;color:#aaa}
+section{margin-bottom:1rem}
+section h2{font-size:.9rem;color:#888;margin:.5rem 0}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th,td{padding:.4rem .5rem;text-align:left;border-bottom:1px solid #2a2a3e}
+th{color:#888;font-weight:500}
+.icon{width:48px;height:48px}
+</style>
+</head>
+<body>
+<h1 id="loc"></h1>
+<img id="icon" class="icon" alt="">
+<div id="desc" style="text-align:center;margin-bottom:1rem"></div>
+
+<section>
+<h2>Current</h2>
+<div class="grid" id="grid"></div>
+</section>
+
+<section>
+<h2 id="daytitle">Today</h2>
+<div class="grid" id="daygrid"></div>
+</section>
+
+<section>
+<h2>Hourly (every 3h)</h2>
+<div style="overflow-x:auto">
+<table id="hourly"></table>
+</div>
+</section>
+
+<p style="text-align:center;font-size:.7rem;color:#555;margin-top:2rem">
+  Data from <a href="https://wttr.in" style="color:#888">wttr.in</a>
+</p>
+
+<script>
+fetch('https://wttr.in/?format=j1').then(r=>r.json()).then(d=>{
+  const c=d.current_condition[0];
+  const w=d.weather[0];
+  const a=d.nearest_area[0];
+
+  document.getElementById('loc').textContent=
+    a.areaName[0].value+', '+a.country[0].value;
+  document.getElementById('desc').textContent=c.weatherDesc[0].value;
+  document.getElementById('icon').src=c.weatherIconUrl[0].value;
+
+  const items=[
+    ['Temp',c.temp_C+'°C / '+c.temp_F+'°F',''],
+    ['Feels Like',c.FeelsLikeC+'°C / '+c.FeelsLikeF+'°F',''],
+    ['Humidity',c.humidity+'%',''],
+    ['Wind',c.windspeedKmph+' km/h / '+c.windspeedMiles+' mph',c.winddir16Point+' ('+c.winddirDegree+'°)'],
+    ['Pressure',c.pressure+' hPa',c.pressureInches+' inHg'],
+    ['Visibility',c.visibility+' km / '+c.visibilityMiles+' mi',''],
+    ['UV Index',c.uvIndex,''],
+    ['Cloud Cover',c.cloudcover+'%',''],
+    ['Precipitation',c.precipMM+' mm / '+c.precipInches+' in',''],
+    ['Dew Point',c.DewPointC+'°C / '+c.DewPointF+'°F',''],
+    ['Observed',c.localObsDateTime,'']
+  ];
+  document.getElementById('grid').innerHTML=items.map(i=>
+    `<div class="item"><div class="label">${i[0]}</div>
+     <div class="val">${i[1]}</div>
+     ${i[2]?`<div class="sub">${i[2]}</div>`:''}</div>`).join('');
+
+  const astro=w.astronomy[0];
+  const dayItems=[
+    ['Min Temp',w.mintempC+'°C / '+w.mintempF+'°F',''],
+    ['Max Temp',w.maxtempC+'°C / '+w.maxtempF+'°F',''],
+    ['Avg Temp',w.avgtempC+'°C / '+w.avgtempF+'°F',''],
+    ['Sunrise',astro.sunrise,''],
+    ['Sunset',astro.sunset,''],
+    ['Moon',astro.moon_phase,astro.moon_illumination+'% lit']
+  ];
+  document.getElementById('daygrid').innerHTML=dayItems.map(i=>
+    `<div class="item"><div class="label">${i[0]}</div>
+     <div class="val">${i[1]}</div>
+     ${i[2]?`<div class="sub">${i[2]}</div>`:''}</div>`).join('');
+
+  const t=document.getElementById('hourly');
+  let html=`<tr><th>Time</th><th>Temp</th><th>Rain</th><th>Snow</th><th>Fog</th><th>Wind</th><th>Gust</th><th>Hum</th><th>Desc</th></tr>`;
+  w.hourly.forEach(h=>{
+    const hr=String(parseInt(h.time)/100).padStart(2,'0')+':00';
+    html+=`<tr>
+      <td>${hr}</td>
+      <td>${h.tempC}°/${h.tempF}°</td>
+      <td>${h.chanceofrain}%</td>
+      <td>${h.chanceofsnow}%</td>
+      <td>${h.chanceoffog}%</td>
+      <td>${h.windspeedMiles}mph ${h.winddir16Point}</td>
+      <td>${h.WindGustMiles}mph</td>
+      <td>${h.humidity}%</td>
+      <td>${h.weatherDesc[0].value}</td>
+    </tr>`;
+  });
+  t.innerHTML=html;
+}).catch(e=>document.getElementById('desc').textContent='Error: '+e);
+</script>
+</body>
+</html>   
