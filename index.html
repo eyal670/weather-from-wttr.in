@@ -68,9 +68,10 @@ function load(){
     const c=d.current_condition[0];
     const a=d.nearest_area[0];
 
-    // FIX: find today's entry by matching local observation date
-    const obsDate=c.localObsDateTime.split(' ')[0];
-    const todayIdx=d.weather.findIndex(w=>w.date===obsDate);
+    const obsDate=c.localObsDateTime
+      ? c.localObsDateTime.split(' ')[0] : null;
+    const todayIdx=obsDate
+      ? d.weather.findIndex(w=>w.date===obsDate) : 0;
     const w=d.weather[todayIdx] ?? d.weather[0];
 
     document.getElementById('loc').textContent=
@@ -92,7 +93,7 @@ function load(){
       ['Cloud Cover',c.cloudcover+'%',''],
       ['Precipitation',c.precipMM+' mm / '+c.precipInches+' in',''],
       ['Dew Point',c.DewPointC+'°C / '+c.DewPointF+'°F',''],
-      ['Observed',fmtDateTime(c.localObsDateTime),'']
+      ['Observed',c.localObsDateTime?fmtDateTime(c.localObsDateTime):'—','']
     ];
     document.getElementById('grid').innerHTML=items.map(i=>
       `<div class="item"><div class="label">${i[0]}</div>
