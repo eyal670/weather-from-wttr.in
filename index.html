@@ -92,8 +92,7 @@ function load(){
       ['UV Index',c.uvIndex,''],
       ['Cloud Cover',c.cloudcover+'%',''],
       ['Precipitation',c.precipMM+' mm / '+c.precipInches+' in',''],
-      ['Dew Point',c.DewPointC+'°C / '+c.DewPointF+'°F',''],
-      ['Observed',fmtDateTime(c.localObsDateTime),'']
+      ['Observed', c.localObsDateTime, '']
     ];
     document.getElementById('grid').innerHTML=items.map(i=>
       `<div class="item"><div class="label">${i[0]}</div>
